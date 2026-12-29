@@ -3,7 +3,10 @@
 
   const STORAGE_KEY = 'inv_planner_state_v1';
   const GAS_URL_KEY = 'inv_planner_gas_url';
+  const AUTO_SYNC_KEY = 'inv_planner_auto_sync';
   const MODE_KEY = 'inv_planner_mode';
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit';
+  const APP_URL = 'https://prawitkeng-cmyk.github.io/my-investment-planner/';
 
   const THAI_MONTHS = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -81,10 +84,27 @@
     return normalizeState(DEFAULT_STATE);
   }
 
-  function saveState() {
+  let autoSyncTimer = null;
+
+  function isAutoSyncEnabled() {
+    try {
+      const v = localStorage.getItem(AUTO_SYNC_KEY);
+      return v === null ? true : v === 'true';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function saveState(skipAutoSync) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    if (!skipAutoSync && getGasUrl() && isAutoSyncEnabled()) {
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        pushToCloud(true);
+      }, 900);
+    }
   }
 
   function getTodayMonthKey() {
@@ -659,7 +679,7 @@
       const data = await res.json();
       if (data && data.state) {
         state = normalizeState(data.state);
-        saveState();
+        saveState(true);
         renderAll();
         updateSyncStatusLabel('ซิงก์กับ Google Sheets ล่าสุดแล้ว');
         showToast('ดึงข้อมูลจาก Google Sheets สำเร็จ');
@@ -672,13 +692,13 @@
     }
   }
 
-  async function pushToCloud() {
+  async function pushToCloud(silent) {
     const url = getGasUrl();
     if (!url) {
-      showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
+      if (!silent) showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
       return;
     }
-    updateSyncStatusLabel('กำลังส่งข้อมูลขึ้นชีต...');
+    updateSyncStatusLabel('กำลังซิงก์ขึ้น Google Sheets...');
     try {
       await fetch(url, {
         method: 'POST',
@@ -686,11 +706,11 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'save', state })
       });
-      updateSyncStatusLabel('ส่งข้อมูลขึ้น Google Sheets แล้ว');
-      showToast('ส่งข้อมูลขึ้น Google Sheets เรียบร้อย');
+      updateSyncStatusLabel('ซิงก์ขึ้น Google Sheets แล้ว');
+      if (!silent) showToast('ส่งข้อมูลขึ้น Google Sheets เรียบร้อย');
     } catch (err) {
-      updateSyncStatusLabel('ส่งข้อมูลไม่สำเร็จ');
-      showToast('ส่งข้อมูลขึ้นชีตไม่สำเร็จ');
+      updateSyncStatusLabel('ซิงก์ไม่สำเร็จ (บันทึกในเครื่องแล้ว)');
+      if (!silent) showToast('ส่งข้อมูลขึ้นชีตไม่สำเร็จ');
     }
   }
 
@@ -892,10 +912,45 @@
     });
 
     // Modals
-    document.getElementById('btnOpenSync').addEventListener('click', () => {
+    function openSyncModal() {
       document.getElementById('gasUrlInput').value = getGasUrl();
+      const autoChk = document.getElementById('autoSyncCheckbox');
+      if (autoChk) autoChk.checked = isAutoSyncEnabled();
       openModal('syncModal');
-    });
+    }
+
+    document.getElementById('btnOpenSync').addEventListener('click', openSyncModal);
+    const footerSyncBtn = document.getElementById('btnOpenSyncFooter');
+    if (footerSyncBtn) footerSyncBtn.addEventListener('click', openSyncModal);
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`คัดลอก${label}แล้ว`)).catch(() => showToast('คัดลอกไม่สำเร็จ'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`คัดลอก${label}แล้ว`);
+      }
+    }
+
+    const copyAppBtn = document.getElementById('btnCopyAppUrl');
+    if (copyAppBtn) copyAppBtn.addEventListener('click', () => copyText(APP_URL, 'ที่อยู่เว็บแอป'));
+    const copySheetBtn = document.getElementById('btnCopySheetUrl');
+    if (copySheetBtn) copySheetBtn.addEventListener('click', () => copyText(SHEET_URL, 'ลิงก์ Google Sheets'));
+
+    const autoSyncChk = document.getElementById('autoSyncCheckbox');
+    if (autoSyncChk) {
+      autoSyncChk.addEventListener('change', (e) => {
+        try {
+          localStorage.setItem(AUTO_SYNC_KEY, String(e.target.checked));
+        } catch (err) {}
+        showToast(e.target.checked ? 'เปิดซิงก์อัตโนมัติแล้ว' : 'ปิดซิงก์อัตโนมัติแล้ว');
+      });
+    }
 
     document.getElementById('btnInstallApp').addEventListener('click', () => {
       document.getElementById('nativeInstallSection').hidden = !deferredInstallPrompt;
@@ -937,7 +992,7 @@
       showToast('บันทึก URL แล้ว');
     });
     document.getElementById('btnPullCloud').addEventListener('click', pullFromCloud);
-    document.getElementById('btnPushCloud').addEventListener('click', pushToCloud);
+    document.getElementById('btnPushCloud').addEventListener('click', () => pushToCloud(false));
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
       downloadFile(`investment-planner-backup-${state.currentMonth}.json`, JSON.stringify(state, null, 2), 'application/json');

@@ -999,6 +999,80 @@ button {
   margin-bottom: 6px;
 }
 
+/* Google Sheets & App Address Bar */
+.sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.sheet-bar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sheet-bar-title {
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+}
+
+.sheet-bar-url {
+  font-size: 0.78rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-bar-url:hover {
+  text-decoration: underline;
+}
+
+.sheet-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.url-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  margin-bottom: 10px;
+}
+
+.url-box a {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--color-accent);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.url-box a:hover {
+  text-decoration: underline;
+}
+
 /* Toast Notification */
 .toast {
   position: fixed;
@@ -1380,6 +1454,27 @@ button {
         </div>
       </div>
     </section>
+
+    <!-- Google Sheets & Web App Address Bar -->
+    <footer class="sheet-bar" aria-label="ลิงก์ Google Sheets และที่อยู่เว็บแอป">
+      <div class="sheet-bar-info">
+        <span class="sheet-bar-title">Google Sheets: My_Investment_Planner</span>
+        <a class="sheet-bar-url" id="mainSheetUrlLink" href="https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit" target="_blank" rel="noopener noreferrer">
+          https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit
+        </a>
+        <span class="sheet-bar-title" style="margin-top: 6px;">ที่อยู่เว็บแอป (PWA)</span>
+        <a class="sheet-bar-url" id="mainAppUrlLink" href="https://prawitkeng-cmyk.github.io/my-investment-planner/" target="_blank" rel="noopener noreferrer">
+          https://prawitkeng-cmyk.github.io/my-investment-planner/
+        </a>
+      </div>
+      <div class="sheet-bar-actions">
+        <a class="btn btn-sm" href="https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit" target="_blank" rel="noopener noreferrer">
+          เปิด Google Sheets
+        </a>
+        <button type="button" class="btn btn-sm" id="btnCopyAppUrl">คัดลอกลิงก์แอป</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnOpenSyncFooter">ตั้งค่าซิงก์</button>
+      </div>
+    </footer>
   </main>
 
   <!-- Sync & Backup Modal -->
@@ -1395,12 +1490,22 @@ button {
       </div>
 
       <div class="modal-section">
-        <h3>เชื่อมต่อ Google Sheets (My_Investment_Planner)</h3>
-        <p class="modal-desc">วาง Web App URL จาก Google Apps Script เพื่อดึงและบันทึกข้อมูลตรงกันทุกอุปกรณ์</p>
+        <h3>ไฟล์ Google Sheets ที่ผูกไว้ (My_Investment_Planner)</h3>
+        <div class="url-box">
+          <a href="https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit" target="_blank" rel="noopener noreferrer">
+            https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit
+          </a>
+          <button type="button" class="btn btn-sm" id="btnCopySheetUrl">คัดลอก</button>
+        </div>
+        <p class="modal-desc">วาง Web App URL จาก Google Apps Script ของไฟล์นี้ เพื่อซิงก์ข้อมูลระหว่างมือถือ คอม และ Google Sheets</p>
         <div class="field" style="margin-bottom: 10px;">
-          <label for="gasUrlInput">Google Apps Script Web App URL</label>
+          <label for="gasUrlInput">Google Apps Script Web App URL (/exec)</label>
           <input type="url" id="gasUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
+        <label class="check-toggle" style="margin-bottom: 12px;">
+          <input type="checkbox" id="autoSyncCheckbox" checked>
+          <span>ซิงก์ขึ้น Google Sheets อัตโนมัติทุกครั้งที่บันทึก</span>
+        </label>
         <div class="btn-row">
           <button type="button" class="btn btn-primary btn-sm" id="btnSaveGasUrl">บันทึก URL</button>
           <button type="button" class="btn btn-sm" id="btnPullCloud">ดึงข้อมูลจากชีต</button>
@@ -1493,7 +1598,10 @@ button {
 
   const STORAGE_KEY = 'inv_planner_state_v1';
   const GAS_URL_KEY = 'inv_planner_gas_url';
+  const AUTO_SYNC_KEY = 'inv_planner_auto_sync';
   const MODE_KEY = 'inv_planner_mode';
+  const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit';
+  const APP_URL = 'https://prawitkeng-cmyk.github.io/my-investment-planner/';
 
   const THAI_MONTHS = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -1571,10 +1679,27 @@ button {
     return normalizeState(DEFAULT_STATE);
   }
 
-  function saveState() {
+  let autoSyncTimer = null;
+
+  function isAutoSyncEnabled() {
+    try {
+      const v = localStorage.getItem(AUTO_SYNC_KEY);
+      return v === null ? true : v === 'true';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function saveState(skipAutoSync) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
+    if (!skipAutoSync && getGasUrl() && isAutoSyncEnabled()) {
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => {
+        pushToCloud(true);
+      }, 900);
+    }
   }
 
   function getTodayMonthKey() {
@@ -2149,7 +2274,7 @@ button {
       const data = await res.json();
       if (data && data.state) {
         state = normalizeState(data.state);
-        saveState();
+        saveState(true);
         renderAll();
         updateSyncStatusLabel('ซิงก์กับ Google Sheets ล่าสุดแล้ว');
         showToast('ดึงข้อมูลจาก Google Sheets สำเร็จ');
@@ -2162,13 +2287,13 @@ button {
     }
   }
 
-  async function pushToCloud() {
+  async function pushToCloud(silent) {
     const url = getGasUrl();
     if (!url) {
-      showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
+      if (!silent) showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
       return;
     }
-    updateSyncStatusLabel('กำลังส่งข้อมูลขึ้นชีต...');
+    updateSyncStatusLabel('กำลังซิงก์ขึ้น Google Sheets...');
     try {
       await fetch(url, {
         method: 'POST',
@@ -2176,11 +2301,11 @@ button {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'save', state })
       });
-      updateSyncStatusLabel('ส่งข้อมูลขึ้น Google Sheets แล้ว');
-      showToast('ส่งข้อมูลขึ้น Google Sheets เรียบร้อย');
+      updateSyncStatusLabel('ซิงก์ขึ้น Google Sheets แล้ว');
+      if (!silent) showToast('ส่งข้อมูลขึ้น Google Sheets เรียบร้อย');
     } catch (err) {
-      updateSyncStatusLabel('ส่งข้อมูลไม่สำเร็จ');
-      showToast('ส่งข้อมูลขึ้นชีตไม่สำเร็จ');
+      updateSyncStatusLabel('ซิงก์ไม่สำเร็จ (บันทึกในเครื่องแล้ว)');
+      if (!silent) showToast('ส่งข้อมูลขึ้นชีตไม่สำเร็จ');
     }
   }
 
@@ -2382,10 +2507,45 @@ button {
     });
 
     // Modals
-    document.getElementById('btnOpenSync').addEventListener('click', () => {
+    function openSyncModal() {
       document.getElementById('gasUrlInput').value = getGasUrl();
+      const autoChk = document.getElementById('autoSyncCheckbox');
+      if (autoChk) autoChk.checked = isAutoSyncEnabled();
       openModal('syncModal');
-    });
+    }
+
+    document.getElementById('btnOpenSync').addEventListener('click', openSyncModal);
+    const footerSyncBtn = document.getElementById('btnOpenSyncFooter');
+    if (footerSyncBtn) footerSyncBtn.addEventListener('click', openSyncModal);
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(`คัดลอก${label}แล้ว`)).catch(() => showToast('คัดลอกไม่สำเร็จ'));
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`คัดลอก${label}แล้ว`);
+      }
+    }
+
+    const copyAppBtn = document.getElementById('btnCopyAppUrl');
+    if (copyAppBtn) copyAppBtn.addEventListener('click', () => copyText(APP_URL, 'ที่อยู่เว็บแอป'));
+    const copySheetBtn = document.getElementById('btnCopySheetUrl');
+    if (copySheetBtn) copySheetBtn.addEventListener('click', () => copyText(SHEET_URL, 'ลิงก์ Google Sheets'));
+
+    const autoSyncChk = document.getElementById('autoSyncCheckbox');
+    if (autoSyncChk) {
+      autoSyncChk.addEventListener('change', (e) => {
+        try {
+          localStorage.setItem(AUTO_SYNC_KEY, String(e.target.checked));
+        } catch (err) {}
+        showToast(e.target.checked ? 'เปิดซิงก์อัตโนมัติแล้ว' : 'ปิดซิงก์อัตโนมัติแล้ว');
+      });
+    }
 
     document.getElementById('btnInstallApp').addEventListener('click', () => {
       document.getElementById('nativeInstallSection').hidden = !deferredInstallPrompt;
@@ -2427,7 +2587,7 @@ button {
       showToast('บันทึก URL แล้ว');
     });
     document.getElementById('btnPullCloud').addEventListener('click', pullFromCloud);
-    document.getElementById('btnPushCloud').addEventListener('click', pushToCloud);
+    document.getElementById('btnPushCloud').addEventListener('click', () => pushToCloud(false));
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
       downloadFile(`investment-planner-backup-${state.currentMonth}.json`, JSON.stringify(state, null, 2), 'application/json');
