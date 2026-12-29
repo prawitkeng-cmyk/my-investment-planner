@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>แผนลงทุนรายเดือน (Standalone HTML) — Investment Planner</title>
+  <meta name="description" content="เว็บแอปวางแผนและบันทึกการลงทุนรายเดือนแบบเรียบง่าย รองรับ Light/Dark Mode ติดตั้งได้ทั้งมือถือและคอมพิวเตอร์">
+  <meta name="theme-color" content="#f2f5f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111917" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="แผนลงทุน">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 512 512%27%3E%3Crect width=%27512%27 height=%27512%27 rx=%27112%27 fill=%27%230d7a5f%27/%3E%3Cpath d=%27M136 336L208 256L272 300L376 176%27 stroke=%27%23f6faf8%27 stroke-width=%2734%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3Cpath d=%27M308 176H376V244%27 stroke=%27%23f6faf8%27 stroke-width=%2734%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3C/svg%3E">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('inv_planner_mode');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.dataset.mode = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+/* hallmark: v2.0.0 | scope: app | modes: light+dark | anchor: emerald-slate | signature: dropdown-to-invested-reveal */
+/* critique: clean monthly investment checklist with zero uninvested icon clutter, dual-mode emerald-slate tokens, instant mobile/desktop PWA ergonomics */
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans Thai', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-weight-body: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Light Mode Palette (anchor hue ~166deg emerald-slate, no pure #fff or #000) */
+  --color-paper: #f2f5f4;
+  --color-paper-2: #fbfcfc;
+  --color-paper-3: #e7eeec;
+  --color-ink: #111c19;
+  --color-ink-2: #3d4f49;
+  --color-muted: #5d7069;
+  --color-rule: #d3deda;
+  --color-rule-strong: #b7c8c2;
+
+  --color-accent: #0d7a5f;
+  --color-accent-hover: #09614b;
+  --color-accent-soft: #dff2ec;
+  --color-accent-ink: #f6faf8;
+  --color-focus: #0d7a5f;
+
+  --color-warn: #9c5b08;
+  --color-warn-soft: #f9eed9;
+  --color-danger: #b52e2e;
+  --color-danger-soft: #fae7e7;
+
+  /* Category Badge Tokens (Light) */
+  --cat-deposit-bg: #dff2ec;
+  --cat-deposit-fg: #0b6650;
+  --cat-gold-bg: #f9eed9;
+  --cat-gold-fg: #8c5206;
+  --cat-fund-bg: #e2eef8;
+  --cat-fund-fg: #185185;
+  --cat-us-bg: #e6ebf5;
+  --cat-us-fg: #264178;
+  --cat-th-bg: #e7f0e6;
+  --cat-th-fg: #265c2b;
+  --cat-other-bg: #eaeef0;
+  --cat-other-fg: #3e4e54;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(17, 28, 25, 0.05), 0 6px 18px rgba(17, 28, 25, 0.04);
+  --shadow-modal: 0 16px 40px rgba(17, 28, 25, 0.16);
+  --backdrop-bg: rgba(17, 28, 25, 0.45);
+
+  /* Layout & Radii */
+  --container-max: 960px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-mid: 240ms;
+}
+
+[data-mode="dark"] {
+  --font-weight-body: 350;
+
+  --color-paper: #111917;
+  --color-paper-2: #192421;
+  --color-paper-3: #22312d;
+  --color-ink: #edf3f1;
+  --color-ink-2: #b4c4be;
+  --color-muted: #869b94;
+  --color-rule: #2b3c37;
+  --color-rule-strong: #3b514a;
+
+  --color-accent: #2cc89e;
+  --color-accent-hover: #41d6ae;
+  --color-accent-soft: #17362e;
+  --color-accent-ink: #0b1915;
+  --color-focus: #41d6ae;
+
+  --color-warn: #e5a94c;
+  --color-warn-soft: #312616;
+  --color-danger: #eb7171;
+  --color-danger-soft: #361d1d;
+
+  /* Category Badge Tokens (Dark) */
+  --cat-deposit-bg: #17362e;
+  --cat-deposit-fg: #4fdab4;
+  --cat-gold-bg: #332714;
+  --cat-gold-fg: #ebb65e;
+  --cat-fund-bg: #172d42;
+  --cat-fund-fg: #6eb5f0;
+  --cat-us-bg: #1c2840;
+  --cat-us-fg: #87aef2;
+  --cat-th-bg: #1a311e;
+  --cat-th-fg: #7ad184;
+  --cat-other-bg: #243033;
+  --cat-other-fg: #b2c4c9;
+
+  /* Shadows off in dark mode: lightness ladder + hairline ring */
+  --shadow-card: inset 0 0 0 1px var(--color-rule);
+  --shadow-modal: inset 0 0 0 1px var(--color-rule-strong);
+  --backdrop-bg: rgba(8, 14, 12, 0.72);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode]) {
+    --font-weight-body: 350;
+
+    --color-paper: #111917;
+    --color-paper-2: #192421;
+    --color-paper-3: #22312d;
+    --color-ink: #edf3f1;
+    --color-ink-2: #b4c4be;
+    --color-muted: #869b94;
+    --color-rule: #2b3c37;
+    --color-rule-strong: #3b514a;
+
+    --color-accent: #2cc89e;
+    --color-accent-hover: #41d6ae;
+    --color-accent-soft: #17362e;
+    --color-accent-ink: #0b1915;
+    --color-focus: #41d6ae;
+
+    --color-warn: #e5a94c;
+    --color-warn-soft: #312616;
+    --color-danger: #eb7171;
+    --color-danger-soft: #361d1d;
+
+    --cat-deposit-bg: #17362e;
+    --cat-deposit-fg: #4fdab4;
+    --cat-gold-bg: #332714;
+    --cat-gold-fg: #ebb65e;
+    --cat-fund-bg: #172d42;
+    --cat-fund-fg: #6eb5f0;
+    --cat-us-bg: #1c2840;
+    --cat-us-fg: #87aef2;
+    --cat-th-bg: #1a311e;
+    --cat-th-fg: #7ad184;
+    --cat-other-bg: #243033;
+    --cat-other-fg: #b2c4c9;
+
+    --shadow-card: inset 0 0 0 1px var(--color-rule);
+    --shadow-modal: inset 0 0 0 1px var(--color-rule-strong);
+    --backdrop-bg: rgba(8, 14, 12, 0.72);
+  }
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: var(--font-weight-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* App Shell */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: var(--color-paper);
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.header-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brand-text {
+  min-width: 0;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-rule);
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.btn:hover {
+  background-color: var(--color-paper-3);
+  border-color: var(--color-rule-strong);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-ink-2);
+}
+
+.btn-ghost:hover {
+  background-color: var(--color-paper-3);
+  color: var(--color-ink);
+  border-color: transparent;
+}
+
+.btn-danger-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-danger);
+}
+
+.btn-danger-ghost:hover {
+  background-color: var(--color-danger-soft);
+  border-color: transparent;
+}
+
+.btn-icon {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+.btn-sm {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+}
+
+/* Main Container */
+.app-main {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 18px 16px 88px;
+}
+
+/* Navigation Tabs */
+.tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  background-color: var(--color-paper-3);
+  border-radius: var(--radius-md);
+  margin-bottom: 20px;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-ink-2);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out);
+}
+
+.tab-btn:hover {
+  color: var(--color-ink);
+}
+
+.tab-btn[aria-selected="true"] {
+  background-color: var(--color-paper-2);
+  color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-card);
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+/* Surface / Section */
+.surface {
+  background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+/* Month Switcher & Summary Strip */
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.month-label {
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  min-width: 152px;
+  text-align: center;
+}
+
+.month-input-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.month-picker {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-rule);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.kpi-item {
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-bottom: 2px;
+}
+
+.kpi-value {
+  font-size: 1.35rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.kpi-value.accent {
+  color: var(--color-accent);
+}
+
+.kpi-value.warn {
+  color: var(--color-warn);
+}
+
+/* Progress Bar (scaleX transform only) */
+.progress-wrap {
+  margin-top: 14px;
+}
+
+.progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  margin-bottom: 6px;
+}
+
+.progress-pct {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+}
+
+.progress-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-paper-3);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--dur-mid) var(--ease-out);
+}
+
+/* Dropdown Investment Selector (Signature Core Control) */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+}
+
+.section-hint {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.invest-picker-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.8125rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink-2);
+}
+
+.input, .select {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-rule-strong);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  transition: border-color var(--dur-fast) var(--ease-out),
+              background-color var(--dur-fast) var(--ease-out);
+}
+
+.input:hover, .select:hover {
+  border-color: var(--color-ink-2);
+}
+
+.input:focus, .select:focus {
+  border-color: var(--color-accent);
+}
+
+.invest-confirm-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+
+.check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.all-done-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-accent-soft);
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+/* Invested List (Shown ONLY when invested — zero clutter for uninvested items) */
+.invested-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.invested-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 4px;
+  border-bottom: 1px solid var(--color-rule);
+  animation: rowEnter var(--dur-mid) var(--ease-out);
+}
+
+.invested-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+@keyframes rowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cat-deposit { background-color: var(--cat-deposit-bg); color: var(--cat-deposit-fg); }
+.cat-gold    { background-color: var(--cat-gold-bg);    color: var(--cat-gold-fg); }
+.cat-fund    { background-color: var(--cat-fund-bg);    color: var(--cat-fund-fg); }
+.cat-us      { background-color: var(--cat-us-bg);      color: var(--cat-us-fg); }
+.cat-th      { background-color: var(--cat-th-bg);      color: var(--cat-th-fg); }
+.cat-other   { background-color: var(--cat-other-bg);   color: var(--cat-other-fg); }
+
+.item-info {
+  min-width: 0;
+}
+
+.item-name {
+  font-size: 0.95rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+}
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-paper-3);
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+}
+
+.item-amount-col {
+  text-align: right;
+}
+
+.item-amount {
+  font-size: 1rem;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+}
+
+.item-plan-diff {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.empty-state {
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.925rem;
+}
+
+.empty-state strong {
+  display: block;
+  color: var(--color-ink-2);
+  font-weight: var(--font-weight-medium);
+  margin-bottom: 4px;
+}
+
+/* Matrix & Summary Table */
+.table-scroll {
+  overflow-x: auto;
+  margin: 0 -18px;
+  padding: 0 18px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  min-width: 620px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--color-rule);
+  white-space: nowrap;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background-color: var(--color-paper-2);
+  z-index: 1;
+}
+
+.data-table th {
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-muted);
+}
+
+.data-table tfoot td {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ink);
+  border-top: 2px solid var(--color-rule-strong);
+  border-bottom: 0;
+}
+
+.cell-zero {
+  color: var(--color-muted);
+  opacity: 0.55;
+}
+
+.cell-active {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Category Allocation Bars */
+.alloc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alloc-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alloc-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.alloc-name {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-ink);
+}
+
+.alloc-val {
+  color: var(--color-ink-2);
+}
+
+/* Master Asset Management */
+.asset-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.asset-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.master-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.master-row:last-child {
+  border-bottom: 0;
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-paper-3);
+  font-size: 0.8125rem;
+  color: var(--color-ink);
+}
+
+.chip button {
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+}
+
+.chip button:hover {
+  color: var(--color-danger);
+}
+
+.inline-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: var(--backdrop-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--color-paper-2);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  padding: 20px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.modal-section {
+  padding: 14px 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+.modal-section:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.modal-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.925rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.modal-desc {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.steps-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  color: var(--color-ink-2);
+}
+
+.steps-list li {
+  margin-bottom: 6px;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%) translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium);
+  transition: opacity var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 720px) {
+  .brand-sub {
+    display: none;
+  }
+
+  .btn-label-desktop {
+    display: none;
+  }
+
+  .kpi-grid {
+    gap: 8px;
+  }
+
+  .kpi-value {
+    font-size: 1.1rem;
+  }
+
+  .invest-picker-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .asset-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .master-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .master-row-meta {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 440px) {
+  .app-main {
+    padding: 14px 12px 84px;
+  }
+
+  .surface {
+    padding: 14px;
+  }
+
+  .asset-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .invested-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .item-actions {
+    grid-column: 2 / -1;
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l6-6 4 4 8-8"/>
+            <path d="M17 7h4v4"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 class="brand-title">แผนลงทุนรายเดือน</h1>
+          <p class="brand-sub" id="syncStatusText">บันทึกอัตโนมัติในเครื่อง</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm" id="btnInstallApp" title="ติดตั้งแอปลงมือถือหรือคอมพิวเตอร์">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="M7 10l5 5 5-5"/>
+            <path d="M5 20h14"/>
+          </svg>
+          <span class="btn-label-desktop">ติดตั้งแอป</span>
+        </button>
+
+        <button type="button" class="btn btn-sm" id="btnOpenSync" title="ซิงก์ Google Sheets และสำรองข้อมูล">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+          <span class="btn-label-desktop">ซิงก์ / สำรอง</span>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="btnThemeToggle" aria-label="สลับโหมดสว่างและโหมดมืด" title="สลับ Dark / Light Mode">
+          <svg id="iconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg id="iconMoon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <nav class="tab-bar" role="tablist" aria-label="เมนูหลัก">
+      <button type="button" class="tab-btn" role="tab" id="tabMonthly" aria-controls="panelMonthly" aria-selected="true" data-tab="monthly">
+        วางแผนรายเดือน
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabMatrix" aria-controls="panelMatrix" aria-selected="false" data-tab="matrix">
+        สรุปรายเดือน
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabAssets" aria-controls="panelAssets" aria-selected="false" data-tab="assets">
+        จัดการสินทรัพย์
+      </button>
+    </nav>
+
+    <!-- TAB 1: Monthly Planner -->
+    <section id="panelMonthly" class="tab-panel" role="tabpanel" aria-labelledby="tabMonthly">
+      <div class="surface">
+        <div class="month-bar">
+          <div class="month-nav">
+            <button type="button" class="btn btn-icon btn-sm" id="btnPrevMonth" aria-label="เดือนก่อนหน้า">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
+            <span class="month-label tabular" id="currentMonthDisplay">มกราคม 2027</span>
+            <button type="button" class="btn btn-icon btn-sm" id="btnNextMonth" aria-label="เดือนถัดไป">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
+          <div class="month-input-wrap">
+            <label for="monthPickerInput" class="sr-only">เลือกเดือน</label>
+            <input type="month" id="monthPickerInput" class="month-picker tabular">
+            <button type="button" class="btn btn-sm btn-ghost" id="btnTodayMonth">เดือนนี้</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-item">
+            <div class="kpi-label">แผนเดือนนี้</div>
+            <div class="kpi-value tabular" id="kpiPlanned">0 ฿</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">ลงทุนแล้ว</div>
+            <div class="kpi-value accent tabular" id="kpiInvested">0 ฿</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">คงเหลือ</div>
+            <div class="kpi-value warn tabular" id="kpiRemaining">0 ฿</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span id="progressCountText">ลงทุนแล้ว 0 จาก 0 รายการ</span>
+            <span class="progress-pct tabular" id="progressPctText">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
+            <div class="progress-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dropdown Picker: Uninvested items stay clean inside the dropdown -->
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">เลือกลงทุนเดือนนี้</h2>
+          <span class="section-hint" id="remainingDropdownHint">เลือกรายการเมื่อพร้อมลงทุน</span>
+        </div>
+
+        <div id="pickerContainer">
+          <form id="investPickerForm" class="invest-picker-form" autocomplete="off">
+            <div class="field">
+              <label for="assetDropdown">รายการลงทุนที่ยังไม่ลง</label>
+              <select id="assetDropdown" class="select">
+                <option value="">-- เลือกรายการที่จะลงทุน --</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="investAmountInput">ยอดลงทุนจริง (บาท)</label>
+              <input type="number" id="investAmountInput" class="input tabular" min="0" step="any" placeholder="0">
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="btnConfirmInvest" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6L9 17l-5-5"/>
+              </svg>
+              <span>ลงทุนแล้ว</span>
+            </button>
+
+            <div class="invest-confirm-row" id="quickCheckRow" hidden>
+              <label class="check-toggle">
+                <input type="checkbox" id="quickInvestCheckbox">
+                <span>ติ๊กเพื่อยืนยันลงทุนรายการนี้เข้าพอร์ตเดือนนี้ทันที</span>
+              </label>
+              <span class="section-hint tabular" id="selectedAssetMeta"></span>
+            </div>
+          </form>
+        </div>
+
+        <div id="allDoneBanner" class="all-done-banner" hidden>
+          <span>ลงทุนครบทุกรายการในแผนของเดือนนี้แล้ว</span>
+          <button type="button" class="btn btn-sm" id="btnAddMoreFromDone">เพิ่มสินทรัพย์ใหม่</button>
+        </div>
+      </div>
+
+      <!-- Invested List: Icons & cards appear ONLY once invested -->
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">ลงทุนแล้วในเดือนนี้</h2>
+          <span class="section-hint tabular" id="investedSummaryCount">0 รายการ</span>
+        </div>
+
+        <div id="investedList" class="invested-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Monthly Summary Matrix -->
+    <section id="panelMatrix" class="tab-panel" role="tabpanel" aria-labelledby="tabMatrix" hidden>
+      <div class="surface">
+        <div class="kpi-grid">
+          <div class="kpi-item">
+            <div class="kpi-label">ยอดลงทุนสะสมรวม</div>
+            <div class="kpi-value accent tabular" id="cumTotalInvested">0 ฿</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">เดือนที่บันทึกแล้ว</div>
+            <div class="kpi-value tabular" id="cumMonthsCount">0 เดือน</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">ผลตอบแทนคาดการณ์เฉลี่ย</div>
+            <div class="kpi-value tabular" id="cumAvgYield">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">สัดส่วนยอดสะสมตามหมวดหมู่</h2>
+          <span class="section-hint">คำนวณจากยอดที่ลงทุนแล้วจริง</span>
+        </div>
+        <div id="categoryAllocList" class="alloc-list"></div>
+      </div>
+
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">ตารางสรุปรายเดือนแยกตามสินทรัพย์</h2>
+          <span class="section-hint">เลื่อนแนวนอนเพื่อดูทุกเดือน</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="matrixTable">
+            <thead id="matrixHead"></thead>
+            <tbody id="matrixBody"></tbody>
+            <tfoot id="matrixFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Manage Master Assets -->
+    <section id="panelAssets" class="tab-panel" role="tabpanel" aria-labelledby="tabAssets" hidden>
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title" id="assetFormTitle">เพิ่มสินทรัพย์ใหม่</h2>
+          <span class="section-hint">รายการนี้จะไปแสดงใน Dropdown ทุกเดือน</span>
+        </div>
+
+        <form id="assetForm" class="asset-form-grid">
+          <input type="hidden" id="editAssetId">
+
+          <div class="field">
+            <label for="assetName">ชื่อสินทรัพย์ / กองทุน / หุ้น</label>
+            <input type="text" id="assetName" class="input" required placeholder="เช่น K-US500X-A(A)">
+          </div>
+
+          <div class="field">
+            <label for="assetCategory">หมวดหมู่</label>
+            <select id="assetCategory" class="select"></select>
+          </div>
+
+          <div class="field">
+            <label for="assetBroker">พอร์ต / โบรคเกอร์</label>
+            <select id="assetBroker" class="select"></select>
+          </div>
+
+          <div class="field">
+            <label for="assetTarget">เป้าหมาย/เดือน (บาท)</label>
+            <input type="number" id="assetTarget" class="input tabular" min="0" step="any" value="0">
+          </div>
+
+          <div class="field">
+            <label for="assetActual">แผนลงทุนจริง/เดือน (บาท)</label>
+            <input type="number" id="assetActual" class="input tabular" min="0" step="any" value="0">
+          </div>
+
+          <div class="field">
+            <label for="assetYield">ผลตอบแทนคาดการณ์ (%/ปี)</label>
+            <input type="number" id="assetYield" class="input tabular" min="0" step="0.1" value="5">
+          </div>
+
+          <div class="asset-form-actions">
+            <button type="button" class="btn btn-ghost" id="btnCancelAssetEdit" hidden>ยกเลิกแก้ไข</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveAsset">บันทึกสินทรัพย์</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">รายการสินทรัพย์ทั้งหมด</h2>
+          <span class="section-hint tabular" id="masterAssetCount">0 รายการ</span>
+        </div>
+        <div id="masterAssetList"></div>
+      </div>
+
+      <div class="surface">
+        <div class="section-head">
+          <h2 class="section-title">จัดการหมวดหมู่และโบรคเกอร์</h2>
+        </div>
+
+        <div class="field">
+          <label>หมวดหมู่</label>
+          <div id="categoryChips" class="chip-list"></div>
+          <div class="inline-add">
+            <input type="text" id="newCategoryInput" class="input" placeholder="เพิ่มหมวดหมู่ใหม่...">
+            <button type="button" class="btn" id="btnAddCategory">เพิ่ม</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 16px;">
+          <label>โบรคเกอร์ / พอร์ต</label>
+          <div id="brokerChips" class="chip-list"></div>
+          <div class="inline-add">
+            <input type="text" id="newBrokerInput" class="input" placeholder="เพิ่มโบรคเกอร์ใหม่...">
+            <button type="button" class="btn" id="btnAddBroker">เพิ่ม</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sync & Backup Modal -->
+  <div class="modal-backdrop" id="syncModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="syncModalTitle">ซิงก์ Google Sheets และสำรองข้อมูล</h2>
+        <button type="button" class="btn btn-icon btn-ghost btn-sm" data-close-modal="syncModal" aria-label="ปิดหน้าต่าง">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-section">
+        <h3>เชื่อมต่อ Google Sheets (My_Investment_Planner)</h3>
+        <p class="modal-desc">วาง Web App URL จาก Google Apps Script เพื่อดึงและบันทึกข้อมูลตรงกันทุกอุปกรณ์</p>
+        <div class="field" style="margin-bottom: 10px;">
+          <label for="gasUrlInput">Google Apps Script Web App URL</label>
+          <input type="url" id="gasUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveGasUrl">บันทึก URL</button>
+          <button type="button" class="btn btn-sm" id="btnPullCloud">ดึงข้อมูลจากชีต</button>
+          <button type="button" class="btn btn-sm" id="btnPushCloud">ส่งข้อมูลขึ้นชีต</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>สำรอง / ย้ายข้อมูลแบบออฟไลน์</h3>
+        <p class="modal-desc">ส่งออกเป็นไฟล์ JSON เพื่อสำรอง หรือ CSV เพื่อเปิดใน Excel / Google Sheets</p>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="btnExportJson">ดาวน์โหลด JSON</button>
+          <label class="btn btn-sm" for="importJsonInput" style="cursor: pointer;">นำเข้า JSON</label>
+          <input type="file" id="importJsonInput" accept="application/json" hidden>
+          <button type="button" class="btn btn-sm" id="btnExportCsv">ดาวน์โหลด CSV</button>
+          <button type="button" class="btn btn-sm btn-danger-ghost" id="btnResetDefault">รีเซ็ตกลับค่าชีตเดิม</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App & Standalone Guide Modal -->
+  <div class="modal-backdrop" id="installModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="installModalTitle">ติดตั้งแอป หรือใช้งานไฟล์ HTML แยก</h2>
+        <button type="button" class="btn btn-icon btn-ghost btn-sm" data-close-modal="installModal" aria-label="ปิดหน้าต่าง">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-section" id="nativeInstallSection" hidden>
+        <h3>ติดตั้งเป็นแอปทันที</h3>
+        <p class="modal-desc">เบราว์เซอร์ของคุณรองรับการติดตั้งแอปลงหน้าจอโฮมและใช้งานแบบออฟไลน์ได้ทันที</p>
+        <button type="button" class="btn btn-primary" id="btnTriggerNativeInstall">ติดตั้งลงเครื่องตอนนี้</button>
+      </div>
+
+      <div class="modal-section">
+        <h3>วิธีติดตั้งบนมือถือและคอมพิวเตอร์ (PWA)</h3>
+        <ol class="steps-list">
+          <li><strong>iPhone / iPad (Safari):</strong> กดปุ่ม แชร์ (Share) ด้านล่าง แล้วเลือก <strong>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</strong></li>
+          <li><strong>Android (Chrome):</strong> กดจุด 3 จุดมุมขวาบน แล้วเลือก <strong>ติดตั้งแอป (Install app)</strong></li>
+          <li><strong>คอมพิวเตอร์ (Chrome / Edge):</strong> กดไอคอนติดตั้งมุมขวาในแถบ URL เพื่อสร้างทางลัดบนหน้าจอ</li>
+        </ol>
+      </div>
+
+      <div class="modal-section">
+        <h3>ไฟล์ HTML แยกต่างหาก (ไม่ต้องติดตั้งแอป)</h3>
+        <p class="modal-desc">ต้องการเก็บเป็นไฟล์เดียวไว้เปิดในเครื่องโดยไม่ต้องติดตั้งแอป สามารถดาวน์โหลดไฟล์ Standalone HTML ได้ที่นี่</p>
+        <a href="./investment-planner-standalone.html" download="investment-planner-standalone.html" class="btn btn-sm">
+          ดาวน์โหลดไฟล์ Standalone HTML
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Invested Amount Modal -->
+  <div class="modal-backdrop" id="editAmountModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="editAmountTitle">
+      <div class="modal-head">
+        <h2 class="modal-title" id="editAmountTitle">แก้ไขยอดลงทุนจริง</h2>
+        <button type="button" class="btn btn-icon btn-ghost btn-sm" data-close-modal="editAmountModal" aria-label="ปิดหน้าต่าง">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="editAmountForm">
+        <input type="hidden" id="editAmountItemId">
+        <p class="modal-desc" id="editAmountAssetLabel"></p>
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="editAmountValue">ยอดที่ลงทุนจริงในเดือนนี้ (บาท)</label>
+          <input type="number" id="editAmountValue" class="input tabular" min="0" step="any" required>
+        </div>
+        <div class="btn-row" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-ghost" data-close-modal="editAmountModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกยอด</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'inv_planner_state_v1';
+  const GAS_URL_KEY = 'inv_planner_gas_url';
+  const MODE_KEY = 'inv_planner_mode';
+
+  const THAI_MONTHS = [
+    'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+  ];
+
+  // Initial state hydrated from My_Investment_Planner Google Sheet
+  const DEFAULT_STATE = {
+    title: 'แผนลงทุนรายเดือน',
+    currentMonth: '2027-01',
+    brokers: ['Dime', 'Webull'],
+    categories: ['เงินฝาก', 'ทองคำ', 'กองทุน', 'หุ้น US', 'หุ้นไทย', 'หุ้นต่างประเทศ'],
+    items: [
+      { id: 2, name: 'ออมเงินบาท 3%', category: 'เงินฝาก', broker: 'Dime', taxType: 'none', target: 10000, actual: 10000, yieldPct: 3 },
+      { id: 3, name: 'ออมเงินUS-FCD', category: 'เงินฝาก', broker: 'Dime', taxType: 'none', target: 5000, actual: 7000, yieldPct: 4.5 },
+      { id: 4, name: 'ออมทองคำ 99.99%', category: 'ทองคำ', broker: 'Dime', taxType: 'none', target: 1000, actual: 500, yieldPct: 10 },
+      { id: 5, name: 'K-US500X-A(A)', category: 'กองทุน', broker: 'Dime', taxType: 'none', target: 1500, actual: 1500, yieldPct: 10 },
+      { id: 6, name: 'SCBSEMI(A)', category: 'กองทุน', broker: 'Dime', taxType: 'none', target: 1500, actual: 1500, yieldPct: 10 },
+      { id: 1794832731147, name: 'หุ้น NVIDA', category: 'หุ้น US', broker: 'Dime', taxType: 'none', target: 1000, actual: 1000, yieldPct: 10 },
+      { id: 1794834720039, name: 'MSFT', category: 'หุ้น US', broker: 'Dime', taxType: 'none', target: 0, actual: 0, yieldPct: 8 },
+      { id: 1794834756095, name: 'META', category: 'หุ้น US', broker: 'Dime', taxType: 'none', target: 0, actual: 0, yieldPct: 8 }
+    ],
+    doneByMonth: {
+      '2026-10': {},
+      '2026-11': {},
+      '2026-12': { '2': true, '3': true, '4': true },
+      '2027-01': { '2': true, '3': true }
+    },
+    amountsByMonth: {}
+  };
+
+  let state = loadState();
+  let deferredInstallPrompt = null;
+  let toastTimer = null;
+
+  // --- Helpers ---
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function normalizeCategory(cat) {
+    if (!cat) return 'อื่นๆ';
+    const trimmed = String(cat).trim();
+    if (trimmed === 'หุ่น US') return 'หุ้น US';
+    return trimmed;
+  }
+
+  function normalizeState(raw) {
+    const merged = Object.assign(clone(DEFAULT_STATE), raw || {});
+    merged.items = (merged.items || []).map((it) => ({
+      id: it.id,
+      name: String(it.name || '').trim(),
+      category: normalizeCategory(it.category),
+      broker: String(it.broker || 'Dime').trim(),
+      taxType: it.taxType || 'none',
+      target: Number(it.target) || 0,
+      actual: Number(it.actual) || 0,
+      yieldPct: Number(it.yieldPct) || 0
+    }));
+    merged.categories = Array.from(new Set((merged.categories || []).map(normalizeCategory)));
+    merged.brokers = Array.from(new Set((merged.brokers || []).map((b) => String(b).trim()).filter(Boolean)));
+    merged.doneByMonth = merged.doneByMonth || {};
+    merged.amountsByMonth = merged.amountsByMonth || {};
+    if (!/^\d{4}-\d{2}$/.test(merged.currentMonth || '')) {
+      merged.currentMonth = getTodayMonthKey();
+    }
+    return merged;
+  }
+
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return normalizeState(JSON.parse(saved));
+    } catch (e) {}
+    return normalizeState(DEFAULT_STATE);
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function getTodayMonthKey() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    return `${y}-${m}`;
+  }
+
+  function formatMonthThai(monthKey) {
+    const [y, m] = monthKey.split('-').map(Number);
+    if (!y || !m) return monthKey;
+    return `${THAI_MONTHS[m - 1]} ${y}`;
+  }
+
+  function shiftMonth(monthKey, delta) {
+    const [y, m] = monthKey.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function formatMoney(num) {
+    const n = Number(num) || 0;
+    return n.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getMonthDoneMap(monthKey) {
+    return state.doneByMonth[monthKey] || {};
+  }
+
+  function getItemAmountForMonth(item, monthKey) {
+    const customMap = state.amountsByMonth[monthKey];
+    if (customMap && customMap[String(item.id)] !== undefined) {
+      return Number(customMap[String(item.id)]) || 0;
+    }
+    return Number(item.actual || item.target || 0);
+  }
+
+  function getCategoryVisual(category) {
+    const c = normalizeCategory(category);
+    if (c.includes('เงินฝาก') || c.includes('ออม')) {
+      return {
+        cls: 'cat-deposit',
+        svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>'
+      };
+    }
+    if (c.includes('ทอง')) {
+      return {
+        cls: 'cat-gold',
+        svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3l1 19"/><path d="M2 9h20"/></svg>'
+      };
+    }
+    if (c.includes('กองทุน')) {
+      return {
+        cls: 'cat-fund',
+        svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>'
+      };
+    }
+    if (c.includes('US') || c.includes('ต่างประเทศ')) {
+      return {
+        cls: 'cat-us',
+        svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
+      };
+    }
+    if (c.includes('หุ้นไทย')) {
+      return {
+        cls: 'cat-th',
+        svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>'
+      };
+    }
+    return {
+      cls: 'cat-other',
+      svg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12h6M12 9v6"/></svg>'
+    };
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  // --- Theme (Light / Dark) ---
+  function getEffectiveMode() {
+    const explicit = document.documentElement.dataset.mode;
+    if (explicit === 'dark' || explicit === 'light') return explicit;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function syncThemeIcons() {
+    const mode = getEffectiveMode();
+    const sun = document.getElementById('iconSun');
+    const moon = document.getElementById('iconMoon');
+    if (sun && moon) {
+      // In dark mode show sun (click to switch to light); in light mode show moon
+      sun.hidden = mode !== 'dark';
+      moon.hidden = mode === 'dark';
+    }
+  }
+
+  function toggleTheme() {
+    const next = getEffectiveMode() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.mode = next;
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch (e) {}
+    syncThemeIcons();
+    showToast(next === 'dark' ? 'เปลี่ยนเป็นโหมดมืด (Dark Mode)' : 'เปลี่ยนเป็นโหมดสว่าง (Light Mode)');
+  }
+
+  // --- Render: Monthly Tab ---
+  function renderMonthly() {
+    const mk = state.currentMonth;
+    const doneMap = getMonthDoneMap(mk);
+
+    document.getElementById('currentMonthDisplay').textContent = formatMonthThai(mk);
+    document.getElementById('monthPickerInput').value = mk;
+
+    const investedItems = [];
+    const pendingItems = [];
+
+    let totalPlanned = 0;
+    let totalInvested = 0;
+
+    state.items.forEach((item) => {
+      const planAmt = Number(item.actual || 0);
+      totalPlanned += planAmt;
+      if (doneMap[String(item.id)]) {
+        const amt = getItemAmountForMonth(item, mk);
+        totalInvested += amt;
+        investedItems.push({ item, amt });
+      } else {
+        pendingItems.push(item);
+      }
+    });
+
+    const remaining = Math.max(0, totalPlanned - totalInvested);
+    const pct = totalPlanned > 0 ? Math.min(100, Math.round((totalInvested / totalPlanned) * 100)) : (investedItems.length > 0 ? 100 : 0);
+
+    document.getElementById('kpiPlanned').textContent = `${formatMoney(totalPlanned)} ฿`;
+    document.getElementById('kpiInvested').textContent = `${formatMoney(totalInvested)} ฿`;
+    document.getElementById('kpiRemaining').textContent = `${formatMoney(remaining)} ฿`;
+
+    document.getElementById('progressCountText').textContent = `ลงทุนแล้ว ${investedItems.length} จาก ${state.items.length} รายการ`;
+    document.getElementById('progressPctText').textContent = `${pct}%`;
+    document.getElementById('progressBarFill').style.transform = `scaleX(${pct / 100})`;
+    document.getElementById('progressBarTrack').setAttribute('aria-valuenow', String(pct));
+
+    // Populate Dropdown ONLY with uninvested items
+    const dropdown = document.getElementById('assetDropdown');
+    const amountInput = document.getElementById('investAmountInput');
+    const confirmBtn = document.getElementById('btnConfirmInvest');
+    const quickRow = document.getElementById('quickCheckRow');
+    const quickChk = document.getElementById('quickInvestCheckbox');
+    const pickerContainer = document.getElementById('pickerContainer');
+    const allDoneBanner = document.getElementById('allDoneBanner');
+    const hint = document.getElementById('remainingDropdownHint');
+
+    if (pendingItems.length === 0 && state.items.length > 0) {
+      pickerContainer.hidden = true;
+      allDoneBanner.hidden = false;
+      hint.textContent = 'ครบทุกตัวแล้ว';
+    } else {
+      pickerContainer.hidden = false;
+      allDoneBanner.hidden = true;
+      hint.textContent = `เหลือให้เลือก ${pendingItems.length} รายการ`;
+
+      const prevSelected = dropdown.value;
+      dropdown.innerHTML = '<option value="">-- เลือกรายการที่จะลงทุน --</option>';
+      pendingItems.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = String(item.id);
+        const planStr = item.actual > 0 ? ` — แผน ${formatMoney(item.actual)} ฿` : '';
+        opt.textContent = `${item.name} (${item.broker})${planStr}`;
+        dropdown.appendChild(opt);
+      });
+      const addNewOpt = document.createElement('option');
+      addNewOpt.value = '__ADD_NEW__';
+      addNewOpt.textContent = '+ เพิ่มสินทรัพย์ใหม่...';
+      dropdown.appendChild(addNewOpt);
+
+      if (pendingItems.some((i) => String(i.id) === prevSelected)) {
+        dropdown.value = prevSelected;
+      } else {
+        dropdown.value = '';
+        amountInput.value = '';
+        confirmBtn.disabled = true;
+        quickRow.hidden = true;
+        quickChk.checked = false;
+        const metaEl = document.getElementById('selectedAssetMeta');
+        if (metaEl) metaEl.textContent = '';
+      }
+    }
+
+    // Render Invested List (Icons appear ONLY for invested items)
+    const listEl = document.getElementById('investedList');
+    document.getElementById('investedSummaryCount').textContent = `${investedItems.length} รายการ`;
+
+    if (investedItems.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <strong>ยังไม่ได้เลือกลงทุนในเดือน${formatMonthThai(mk)}</strong>
+          เลือกรายการจาก Dropdown ด้านบน แล้วติ๊กยืนยันเมื่อพร้อมลงทุน
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = investedItems
+      .map(({ item, amt }) => {
+        const vis = getCategoryVisual(item.category);
+        const planDiff = item.actual > 0 && amt !== item.actual
+          ? `แผน ${formatMoney(item.actual)} ฿`
+          : '';
+        return `
+          <div class="invested-row" data-item-id="${item.id}">
+            <div class="cat-icon ${vis.cls}" aria-hidden="true">${vis.svg}</div>
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(item.name)}</div>
+              <div class="item-meta">
+                <span class="tag">${escapeHtml(item.category)}</span>
+                <span class="tag">${escapeHtml(item.broker)}</span>
+              </div>
+            </div>
+            <div class="item-amount-col">
+              <div class="item-amount tabular">${formatMoney(amt)} ฿</div>
+              ${planDiff ? `<div class="item-plan-diff tabular">${planDiff}</div>` : ''}
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-icon btn-ghost btn-sm" data-action="edit-amt" data-id="${item.id}" title="แก้ไขยอดเงิน" aria-label="แก้ไขยอดเงิน ${escapeHtml(item.name)}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                </svg>
+              </button>
+              <button type="button" class="btn btn-icon btn-danger-ghost btn-sm" data-action="undo-invest" data-id="${item.id}" title="นำกลับไปที่ Dropdown" aria-label="ยกเลิกลงทุน ${escapeHtml(item.name)}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function handleDropdownChange() {
+    const dropdown = document.getElementById('assetDropdown');
+    const amountInput = document.getElementById('investAmountInput');
+    const confirmBtn = document.getElementById('btnConfirmInvest');
+    const quickRow = document.getElementById('quickCheckRow');
+    const quickChk = document.getElementById('quickInvestCheckbox');
+    const metaEl = document.getElementById('selectedAssetMeta');
+
+    if (dropdown.value === '__ADD_NEW__') {
+      dropdown.value = '';
+      switchTab('assets');
+      document.getElementById('assetName').focus();
+      return;
+    }
+
+    const item = state.items.find((i) => String(i.id) === dropdown.value);
+    if (!item) {
+      amountInput.value = '';
+      confirmBtn.disabled = true;
+      quickRow.hidden = true;
+      quickChk.checked = false;
+      return;
+    }
+
+    const defaultAmt = getItemAmountForMonth(item, state.currentMonth);
+    amountInput.value = defaultAmt > 0 ? String(defaultAmt) : '';
+    confirmBtn.disabled = false;
+    quickRow.hidden = false;
+    quickChk.checked = false;
+    metaEl.textContent = `${item.category} / ${item.broker} / คาดการณ์ ${item.yieldPct}% ต่อปี`;
+  }
+
+  function commitInvestment() {
+    const dropdown = document.getElementById('assetDropdown');
+    const amountInput = document.getElementById('investAmountInput');
+    const itemId = dropdown.value;
+    const item = state.items.find((i) => String(i.id) === itemId);
+    if (!item) return;
+
+    const amt = Math.max(0, Number(amountInput.value) || 0);
+    const mk = state.currentMonth;
+
+    if (!state.doneByMonth[mk]) state.doneByMonth[mk] = {};
+    state.doneByMonth[mk][String(item.id)] = true;
+
+    if (!state.amountsByMonth[mk]) state.amountsByMonth[mk] = {};
+    state.amountsByMonth[mk][String(item.id)] = amt;
+
+    saveState();
+    renderAll();
+    showToast(`บันทึกลงทุน ${item.name} (${formatMoney(amt)} ฿) แล้ว`);
+  }
+
+  function undoInvestment(itemId) {
+    const mk = state.currentMonth;
+    if (state.doneByMonth[mk]) {
+      delete state.doneByMonth[mk][String(itemId)];
+    }
+    saveState();
+    renderAll();
+    showToast('นำรายการกลับเข้า Dropdown แล้ว');
+  }
+
+  function openEditAmountModal(itemId) {
+    const item = state.items.find((i) => String(i.id) === String(itemId));
+    if (!item) return;
+    document.getElementById('editAmountItemId').value = String(item.id);
+    document.getElementById('editAmountAssetLabel').textContent = `${item.name} — ${formatMonthThai(state.currentMonth)}`;
+    document.getElementById('editAmountValue').value = String(getItemAmountForMonth(item, state.currentMonth));
+    openModal('editAmountModal');
+    document.getElementById('editAmountValue').focus();
+  }
+
+  // --- Render: Matrix & Summary Tab ---
+  function renderMatrix() {
+    const monthKeys = Array.from(
+      new Set([...Object.keys(state.doneByMonth), state.currentMonth])
+    ).sort();
+
+    let cumTotal = 0;
+    let activeMonths = 0;
+    let weightedYieldSum = 0;
+    const catTotals = {};
+
+    monthKeys.forEach((mk) => {
+      const dm = state.doneByMonth[mk] || {};
+      let monthHasAny = false;
+      state.items.forEach((item) => {
+        if (dm[String(item.id)]) {
+          const amt = getItemAmountForMonth(item, mk);
+          cumTotal += amt;
+          weightedYieldSum += amt * (Number(item.yieldPct) || 0);
+          catTotals[item.category] = (catTotals[item.category] || 0) + amt;
+          monthHasAny = true;
+        }
+      });
+      if (monthHasAny) activeMonths++;
+    });
+
+    const avgYield = cumTotal > 0 ? (weightedYieldSum / cumTotal).toFixed(2) : '0.00';
+
+    document.getElementById('cumTotalInvested').textContent = `${formatMoney(cumTotal)} ฿`;
+    document.getElementById('cumMonthsCount').textContent = `${activeMonths} เดือน`;
+    document.getElementById('cumAvgYield').textContent = `${avgYield}%`;
+
+    // Category Allocation
+    const allocEl = document.getElementById('categoryAllocList');
+    const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+    if (sortedCats.length === 0) {
+      allocEl.innerHTML = '<div class="empty-state">ยังไม่มียอดลงทุนสะสม</div>';
+    } else {
+      allocEl.innerHTML = sortedCats
+        .map(([cat, total]) => {
+          const pct = cumTotal > 0 ? Math.round((total / cumTotal) * 100) : 0;
+          return `
+            <div class="alloc-row">
+              <div class="alloc-top">
+                <span class="alloc-name">${escapeHtml(cat)}</span>
+                <span class="alloc-val tabular">${formatMoney(total)} ฿ (${pct}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="transform: scaleX(${pct / 100})"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // Matrix Table
+    const headEl = document.getElementById('matrixHead');
+    const bodyEl = document.getElementById('matrixBody');
+    const footEl = document.getElementById('matrixFoot');
+
+    headEl.innerHTML = `
+      <tr>
+        <th>สินทรัพย์</th>
+        ${monthKeys.map((mk) => `<th class="tabular">${mk}</th>`).join('')}
+        <th>รวมสะสม</th>
+      </tr>
+    `;
+
+    const monthTotals = {};
+    monthKeys.forEach((mk) => (monthTotals[mk] = 0));
+
+    bodyEl.innerHTML = state.items
+      .map((item) => {
+        let rowSum = 0;
+        const cells = monthKeys
+          .map((mk) => {
+            const done = !!(state.doneByMonth[mk] && state.doneByMonth[mk][String(item.id)]);
+            const amt = done ? getItemAmountForMonth(item, mk) : 0;
+            rowSum += amt;
+            monthTotals[mk] += amt;
+            return `<td class="tabular ${done ? 'cell-active' : 'cell-zero'}">${done ? formatMoney(amt) : '-'}</td>`;
+          })
+          .join('');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(item.name)}</strong></td>
+            ${cells}
+            <td class="tabular"><strong>${formatMoney(rowSum)}</strong></td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    footEl.innerHTML = `
+      <tr>
+        <td>รวมแต่ละเดือน (บาท)</td>
+        ${monthKeys.map((mk) => `<td class="tabular">${formatMoney(monthTotals[mk])}</td>`).join('')}
+        <td class="tabular">${formatMoney(cumTotal)}</td>
+      </tr>
+    `;
+  }
+
+  // --- Render: Manage Assets Tab ---
+  function renderAssetsTab() {
+    const catSelect = document.getElementById('assetCategory');
+    const brokerSelect = document.getElementById('assetBroker');
+    const prevCat = catSelect.value;
+    const prevBroker = brokerSelect.value;
+
+    catSelect.innerHTML = state.categories
+      .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+      .join('');
+    brokerSelect.innerHTML = state.brokers
+      .map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`)
+      .join('');
+
+    if (state.categories.includes(prevCat)) catSelect.value = prevCat;
+    if (state.brokers.includes(prevBroker)) brokerSelect.value = prevBroker;
+
+    document.getElementById('masterAssetCount').textContent = `${state.items.length} รายการ`;
+    const listEl = document.getElementById('masterAssetList');
+
+    if (state.items.length === 0) {
+      listEl.innerHTML = '<div class="empty-state">ยังไม่มีรายการสินทรัพย์</div>';
+    } else {
+      listEl.innerHTML = state.items
+        .map((item) => `
+          <div class="master-row">
+            <div class="item-info">
+              <div class="item-name">${escapeHtml(item.name)}</div>
+              <div class="item-meta">
+                <span class="tag">${escapeHtml(item.category)}</span>
+                <span class="tag">${escapeHtml(item.broker)}</span>
+                <span class="tag tabular">${item.yieldPct}%/ปี</span>
+              </div>
+            </div>
+            <div class="master-row-meta tabular" style="font-size: 0.85rem; color: var(--color-ink-2);">
+              แผน <strong>${formatMoney(item.actual)} ฿</strong> / เป้า ${formatMoney(item.target)} ฿
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn btn-sm btn-ghost" data-action="edit-master" data-id="${item.id}">แก้ไข</button>
+              <button type="button" class="btn btn-sm btn-danger-ghost" data-action="delete-master" data-id="${item.id}">ลบ</button>
+            </div>
+          </div>
+        `)
+        .join('');
+    }
+
+    // Category chips
+    document.getElementById('categoryChips').innerHTML = state.categories
+      .map((c) => `
+        <span class="chip">
+          ${escapeHtml(c)}
+          <button type="button" data-action="del-cat" data-val="${escapeHtml(c)}" aria-label="ลบหมวดหมู่ ${escapeHtml(c)}">&times;</button>
+        </span>
+      `)
+      .join('');
+
+    // Broker chips
+    document.getElementById('brokerChips').innerHTML = state.brokers
+      .map((b) => `
+        <span class="chip">
+          ${escapeHtml(b)}
+          <button type="button" data-action="del-broker" data-val="${escapeHtml(b)}" aria-label="ลบโบรคเกอร์ ${escapeHtml(b)}">&times;</button>
+        </span>
+      `)
+      .join('');
+  }
+
+  function resetAssetForm() {
+    document.getElementById('editAssetId').value = '';
+    document.getElementById('assetFormTitle').textContent = 'เพิ่มสินทรัพย์ใหม่';
+    document.getElementById('btnSaveAsset').textContent = 'บันทึกสินทรัพย์';
+    document.getElementById('btnCancelAssetEdit').hidden = true;
+    document.getElementById('assetForm').reset();
+  }
+
+  function startEditMasterAsset(id) {
+    const item = state.items.find((i) => String(i.id) === String(id));
+    if (!item) return;
+    document.getElementById('editAssetId').value = String(item.id);
+    document.getElementById('assetName').value = item.name;
+    document.getElementById('assetCategory').value = item.category;
+    document.getElementById('assetBroker').value = item.broker;
+    document.getElementById('assetTarget').value = String(item.target);
+    document.getElementById('assetActual').value = String(item.actual);
+    document.getElementById('assetYield').value = String(item.yieldPct);
+    document.getElementById('assetFormTitle').textContent = `แก้ไข: ${item.name}`;
+    document.getElementById('btnSaveAsset').textContent = 'อัปเดตสินทรัพย์';
+    document.getElementById('btnCancelAssetEdit').hidden = false;
+    document.getElementById('assetName').focus();
+  }
+
+  // --- Tabs & Modals ---
+  function switchTab(tabName) {
+    const tabs = [
+      { name: 'monthly', btn: 'tabMonthly', panel: 'panelMonthly' },
+      { name: 'matrix', btn: 'tabMatrix', panel: 'panelMatrix' },
+      { name: 'assets', btn: 'tabAssets', panel: 'panelAssets' }
+    ];
+    tabs.forEach((t) => {
+      const active = t.name === tabName;
+      document.getElementById(t.btn).setAttribute('aria-selected', String(active));
+      document.getElementById(t.panel).hidden = !active;
+    });
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = false;
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  }
+
+  // --- Cloud Sync (Google Apps Script) & Export/Import ---
+  function getGasUrl() {
+    try {
+      return localStorage.getItem(GAS_URL_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function updateSyncStatusLabel(text) {
+    const el = document.getElementById('syncStatusText');
+    if (el) el.textContent = text;
+  }
+
+  async function pullFromCloud() {
+    const url = getGasUrl();
+    if (!url) {
+      showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
+      return;
+    }
+    updateSyncStatusLabel('กำลังดึงข้อมูลจากชีต...');
+    try {
+      const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=get`);
+      const data = await res.json();
+      if (data && data.state) {
+        state = normalizeState(data.state);
+        saveState();
+        renderAll();
+        updateSyncStatusLabel('ซิงก์กับ Google Sheets ล่าสุดแล้ว');
+        showToast('ดึงข้อมูลจาก Google Sheets สำเร็จ');
+      } else {
+        throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+      }
+    } catch (err) {
+      updateSyncStatusLabel('ดึงข้อมูลไม่สำเร็จ (ใช้ข้อมูลในเครื่อง)');
+      showToast('เชื่อมต่อ Google Sheets ไม่สำเร็จ');
+    }
+  }
+
+  async function pushToCloud() {
+    const url = getGasUrl();
+    if (!url) {
+      showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
+      return;
+    }
+    updateSyncStatusLabel('กำลังส่งข้อมูลขึ้นชีต...');
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save', state })
+      });
+      updateSyncStatusLabel('ส่งข้อมูลขึ้น Google Sheets แล้ว');
+      showToast('ส่งข้อมูลขึ้น Google Sheets เรียบร้อย');
+    } catch (err) {
+      updateSyncStatusLabel('ส่งข้อมูลไม่สำเร็จ');
+      showToast('ส่งข้อมูลขึ้นชีตไม่สำเร็จ');
+    }
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function exportCsv() {
+    const monthKeys = Array.from(new Set([...Object.keys(state.doneByMonth), state.currentMonth])).sort();
+    const header = ['ชื่อสินทรัพย์', 'หมวดหมู่', 'โบรคเกอร์', 'แผน/เดือน', ...monthKeys, 'รวมสะสม'];
+    const rows = state.items.map((item) => {
+      let sum = 0;
+      const vals = monthKeys.map((mk) => {
+        const done = !!(state.doneByMonth[mk] && state.doneByMonth[mk][String(item.id)]);
+        const amt = done ? getItemAmountForMonth(item, mk) : 0;
+        sum += amt;
+        return amt;
+      });
+      return [item.name, item.category, item.broker, item.actual, ...vals, sum];
+    });
+    const csv = '\uFEFF' + [header, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    downloadFile(`investment-planner-${state.currentMonth}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast('ดาวน์โหลดไฟล์ CSV แล้ว');
+  }
+
+  // --- Render All ---
+  function renderAll() {
+    renderMonthly();
+    renderMatrix();
+    renderAssetsTab();
+  }
+
+  // --- Event Binding ---
+  function bindEvents() {
+    // Theme
+    document.getElementById('btnThemeToggle').addEventListener('click', toggleTheme);
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeIcons);
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Month Navigation
+    document.getElementById('btnPrevMonth').addEventListener('click', () => {
+      state.currentMonth = shiftMonth(state.currentMonth, -1);
+      saveState();
+      renderAll();
+    });
+    document.getElementById('btnNextMonth').addEventListener('click', () => {
+      state.currentMonth = shiftMonth(state.currentMonth, 1);
+      saveState();
+      renderAll();
+    });
+    document.getElementById('monthPickerInput').addEventListener('change', (e) => {
+      if (e.target.value) {
+        state.currentMonth = e.target.value;
+        saveState();
+        renderAll();
+      }
+    });
+    document.getElementById('btnTodayMonth').addEventListener('click', () => {
+      state.currentMonth = getTodayMonthKey();
+      saveState();
+      renderAll();
+    });
+
+    // Dropdown Investment Picker
+    document.getElementById('assetDropdown').addEventListener('change', handleDropdownChange);
+    document.getElementById('investPickerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      commitInvestment();
+    });
+    document.getElementById('quickInvestCheckbox').addEventListener('change', (e) => {
+      if (e.target.checked) commitInvestment();
+    });
+    document.getElementById('btnAddMoreFromDone').addEventListener('click', () => {
+      switchTab('assets');
+      document.getElementById('assetName').focus();
+    });
+
+    // Invested List Actions
+    document.getElementById('investedList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'undo-invest') undoInvestment(id);
+      if (action === 'edit-amt') openEditAmountModal(id);
+    });
+
+    // Edit Amount Form
+    document.getElementById('editAmountForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editAmountItemId').value;
+      const val = Math.max(0, Number(document.getElementById('editAmountValue').value) || 0);
+      const mk = state.currentMonth;
+      if (!state.amountsByMonth[mk]) state.amountsByMonth[mk] = {};
+      state.amountsByMonth[mk][String(id)] = val;
+      saveState();
+      closeModal('editAmountModal');
+      renderAll();
+      showToast('อัปเดตยอดลงทุนแล้ว');
+    });
+
+    // Master Asset Form
+    document.getElementById('assetForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editAssetId').value;
+      const payload = {
+        name: document.getElementById('assetName').value.trim(),
+        category: document.getElementById('assetCategory').value,
+        broker: document.getElementById('assetBroker').value,
+        taxType: 'none',
+        target: Math.max(0, Number(document.getElementById('assetTarget').value) || 0),
+        actual: Math.max(0, Number(document.getElementById('assetActual').value) || 0),
+        yieldPct: Math.max(0, Number(document.getElementById('assetYield').value) || 0)
+      };
+      if (!payload.name) return;
+
+      if (editId) {
+        const idx = state.items.findIndex((i) => String(i.id) === editId);
+        if (idx !== -1) state.items[idx] = Object.assign({}, state.items[idx], payload);
+        showToast(`อัปเดต ${payload.name} แล้ว`);
+      } else {
+        state.items.push(Object.assign({ id: Date.now() }, payload));
+        showToast(`เพิ่ม ${payload.name} เข้า Dropdown แล้ว`);
+      }
+      saveState();
+      resetAssetForm();
+      renderAll();
+    });
+
+    document.getElementById('btnCancelAssetEdit').addEventListener('click', resetAssetForm);
+
+    document.getElementById('masterAssetList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      if (action === 'edit-master') startEditMasterAsset(id);
+      if (action === 'delete-master') {
+        const item = state.items.find((i) => String(i.id) === id);
+        if (!item) return;
+        if (!confirm(`ต้องการลบ "${item.name}" ออกจากรายการหลักหรือไม่?`)) return;
+        state.items = state.items.filter((i) => String(i.id) !== id);
+        saveState();
+        renderAll();
+        showToast(`ลบ ${item.name} แล้ว`);
+      }
+    });
+
+    // Categories & Brokers
+    document.getElementById('btnAddCategory').addEventListener('click', () => {
+      const inp = document.getElementById('newCategoryInput');
+      const val = inp.value.trim();
+      if (!val || state.categories.includes(val)) return;
+      state.categories.push(val);
+      inp.value = '';
+      saveState();
+      renderAssetsTab();
+      showToast(`เพิ่มหมวดหมู่ ${val} แล้ว`);
+    });
+
+    document.getElementById('btnAddBroker').addEventListener('click', () => {
+      const inp = document.getElementById('newBrokerInput');
+      const val = inp.value.trim();
+      if (!val || state.brokers.includes(val)) return;
+      state.brokers.push(val);
+      inp.value = '';
+      saveState();
+      renderAssetsTab();
+      showToast(`เพิ่มโบรคเกอร์ ${val} แล้ว`);
+    });
+
+    document.getElementById('categoryChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="del-cat"]');
+      if (!btn || state.categories.length <= 1) return;
+      state.categories = state.categories.filter((c) => c !== btn.dataset.val);
+      saveState();
+      renderAssetsTab();
+    });
+
+    document.getElementById('brokerChips').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="del-broker"]');
+      if (!btn || state.brokers.length <= 1) return;
+      state.brokers = state.brokers.filter((b) => b !== btn.dataset.val);
+      saveState();
+      renderAssetsTab();
+    });
+
+    // Modals
+    document.getElementById('btnOpenSync').addEventListener('click', () => {
+      document.getElementById('gasUrlInput').value = getGasUrl();
+      openModal('syncModal');
+    });
+
+    document.getElementById('btnInstallApp').addEventListener('click', () => {
+      document.getElementById('nativeInstallSection').hidden = !deferredInstallPrompt;
+      openModal('installModal');
+    });
+
+    document.getElementById('btnTriggerNativeInstall').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('nativeInstallSection').hidden = true;
+      closeModal('installModal');
+    });
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.hidden = true;
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop').forEach((m) => (m.hidden = true));
+      }
+    });
+
+    // Sync & Backup Actions
+    document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      try {
+        localStorage.setItem(GAS_URL_KEY, url);
+      } catch (e) {}
+      updateSyncStatusLabel(url ? 'เชื่อมต่อ Google Sheets พร้อมใช้งาน' : 'บันทึกอัตโนมัติในเครื่อง');
+      showToast('บันทึก URL แล้ว');
+    });
+    document.getElementById('btnPullCloud').addEventListener('click', pullFromCloud);
+    document.getElementById('btnPushCloud').addEventListener('click', pushToCloud);
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      downloadFile(`investment-planner-backup-${state.currentMonth}.json`, JSON.stringify(state, null, 2), 'application/json');
+      showToast('ดาวน์โหลดไฟล์สำรอง JSON แล้ว');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = normalizeState(JSON.parse(String(reader.result)));
+          saveState();
+          renderAll();
+          closeModal('syncModal');
+          showToast('นำเข้าข้อมูลสำเร็จ');
+        } catch (err) {
+          showToast('ไฟล์ JSON ไม่ถูกต้อง');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+
+    document.getElementById('btnResetDefault').addEventListener('click', () => {
+      if (!confirm('รีเซ็ตข้อมูลกลับไปเป็นค่าเริ่มต้นจากชีต My_Investment_Planner?')) return;
+      state = normalizeState(DEFAULT_STATE);
+      saveState();
+      renderAll();
+      closeModal('syncModal');
+      showToast('รีเซ็ตข้อมูลเรียบร้อย');
+    });
+  }
+
+  // --- PWA Registration ---
+  function initPwa() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  // --- Init ---
+  syncThemeIcons();
+  if (getGasUrl()) updateSyncStatusLabel('เชื่อมต่อ Google Sheets พร้อมใช้งาน');
+  bindEvents();
+  renderAll();
+  initPwa();
+})();
+
+  </script>
+</body>
+</html>
