@@ -7,7 +7,7 @@
   const MODE_KEY = 'inv_planner_mode';
   const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit';
   const APP_URL = 'https://prawitkeng-cmyk.github.io/my-investment-planner/';
-  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxgU7sSr7fgM7zu6LbwwXvuneSu5ykV8aB0WKiNhR-gEEl9VBabsyKkAK1DuscYLnlZ/exec';
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwuNdrcHACzI7AB2OnPvan5A2l9AhLUyT7pLrHLXvxuQvBnLJ_bga7iaHtd8R9pddy6Iw/exec';
 
   const THAI_MONTHS = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -658,7 +658,16 @@
   function getGasUrl() {
     try {
       const saved = localStorage.getItem(GAS_URL_KEY);
-      return saved !== null ? saved : DEFAULT_GAS_URL;
+      if (
+        !saved ||
+        saved.includes('docs.google.com/spreadsheets') ||
+        saved.includes('DuscYLnlZ') ||
+        saved.includes('/macros/library/')
+      ) {
+        localStorage.setItem(GAS_URL_KEY, DEFAULT_GAS_URL);
+        return DEFAULT_GAS_URL;
+      }
+      return saved;
     } catch (e) {
       return DEFAULT_GAS_URL;
     }
@@ -669,13 +678,13 @@
     if (el) el.textContent = text;
   }
 
-  async function pullFromCloud() {
+  async function pullFromCloud(silent) {
     const url = getGasUrl();
     if (!url) {
-      showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
+      if (!silent) showToast('กรุณาบันทึก Google Apps Script URL ก่อน');
       return;
     }
-    updateSyncStatusLabel('กำลังดึงข้อมูลจากชีต...');
+    updateSyncStatusLabel('กำลังซิงก์ข้อมูลจาก Google Sheets...');
     try {
       const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=get`);
       const data = await res.json();
@@ -683,14 +692,14 @@
         state = normalizeState(data.state);
         saveState(true);
         renderAll();
-        updateSyncStatusLabel('ซิงก์กับ Google Sheets ล่าสุดแล้ว');
-        showToast('ดึงข้อมูลจาก Google Sheets สำเร็จ');
+        updateSyncStatusLabel('เชื่อมต่อ Google Sheets แล้ว');
+        if (!silent) showToast('ดึงข้อมูลจาก Google Sheets สำเร็จ');
       } else {
         throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
       }
     } catch (err) {
-      updateSyncStatusLabel('ดึงข้อมูลไม่สำเร็จ (ใช้ข้อมูลในเครื่อง)');
-      showToast('เชื่อมต่อ Google Sheets ไม่สำเร็จ');
+      updateSyncStatusLabel('โหมดออฟไลน์ (ใช้ข้อมูลในเครื่อง)');
+      if (!silent) showToast('เชื่อมต่อ Google Sheets ไม่สำเร็จ');
     }
   }
 
@@ -993,7 +1002,7 @@
       updateSyncStatusLabel(url ? 'เชื่อมต่อ Google Sheets พร้อมใช้งาน' : 'บันทึกอัตโนมัติในเครื่อง');
       showToast('บันทึก URL แล้ว');
     });
-    document.getElementById('btnPullCloud').addEventListener('click', pullFromCloud);
+    document.getElementById('btnPullCloud').addEventListener('click', () => pullFromCloud(false));
     document.getElementById('btnPushCloud').addEventListener('click', () => pushToCloud(false));
 
     document.getElementById('btnExportJson').addEventListener('click', () => {
@@ -1046,8 +1055,10 @@
 
   // --- Init ---
   syncThemeIcons();
-  if (getGasUrl()) updateSyncStatusLabel('เชื่อมต่อ Google Sheets พร้อมใช้งาน');
   bindEvents();
   renderAll();
   initPwa();
+  if (getGasUrl() && navigator.onLine !== false) {
+    pullFromCloud(true);
+  }
 })();
