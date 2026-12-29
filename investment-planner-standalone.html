@@ -1602,6 +1602,7 @@ button {
   const MODE_KEY = 'inv_planner_mode';
   const SHEET_URL = 'https://docs.google.com/spreadsheets/d/19hY39rAesUo-fGJe5hpHYomrc68EdTEkTpCrDlwWEe8/edit';
   const APP_URL = 'https://prawitkeng-cmyk.github.io/my-investment-planner/';
+  const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxgU7sSr7fgM7zu6LbwwXvuneSu5ykV8aB0WKiNhR-gEEl9VBabsyKkAK1DuscYLnlZ/exec';
 
   const THAI_MONTHS = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -2251,9 +2252,10 @@ button {
   // --- Cloud Sync (Google Apps Script) & Export/Import ---
   function getGasUrl() {
     try {
-      return localStorage.getItem(GAS_URL_KEY) || '';
+      const saved = localStorage.getItem(GAS_URL_KEY);
+      return saved !== null ? saved : DEFAULT_GAS_URL;
     } catch (e) {
-      return '';
+      return DEFAULT_GAS_URL;
     }
   }
 
